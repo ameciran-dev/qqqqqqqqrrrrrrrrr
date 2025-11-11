@@ -3,7 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Offline QR Code Generator</title>
+    <title>QR Code Generator PWA</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Generate QR codes offline for any URL">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>">
+    
     <style>
         * {
             margin: 0;
@@ -98,6 +105,17 @@
             transform: none;
         }
         
+        .install-btn {
+            background: #ff6b35;
+            color: white;
+            margin-bottom: 10px;
+        }
+        
+        .install-btn:hover {
+            background: #e55a2b;
+            transform: translateY(-2px);
+        }
+        
         #qrcode {
             margin: 20px auto;
             padding: 20px;
@@ -146,6 +164,36 @@
             font-size: 14px;
         }
         
+        .pwa-features {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 8px;
+            text-align: left;
+        }
+        
+        .pwa-features h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .pwa-features ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .pwa-features li {
+            margin: 5px 0;
+            color: #555;
+        }
+        
+        .pwa-features li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+        }
+        
         @media (max-width: 600px) {
             .container {
                 padding: 20px;
@@ -158,12 +206,38 @@
             h2 {
                 font-size: 20px;
             }
+            
+            .pwa-features {
+                display: none;
+            }
+        }
+        
+        /* Install prompt styling */
+        #installPrompt {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+        }
+        
+        #installPrompt button {
+            margin: 0 5px;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>🔗 Offline QR Code Generator</h2>
+        <h2>🔗 QR Code Generator PWA</h2>
+        
+        <button class="install-btn" id="installButton" style="display: none;">
+            📱 Install App
+        </button>
         
         <div class="input-group">
             <input type="text" id="text" 
@@ -195,6 +269,23 @@
         </div>
         
         <div id="message"></div>
+        
+        <div class="pwa-features">
+            <h3>📱 App Features:</h3>
+            <ul>
+                <li>Works completely offline</li>
+                <li>Install on your device</li>
+                <li>Fast and responsive</li>
+                <li>No internet required</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Install Prompt -->
+    <div id="installPrompt">
+        <p>Install QR Code Generator?</p>
+        <button onclick="installApp()">Install</button>
+        <button onclick="dismissPrompt()">Later</button>
     </div>
 
     <script>
@@ -212,7 +303,6 @@
             ctx.fillRect(0, 0, size, size);
             
             // Simple QR-like pattern generation
-            // This is a simplified version for demonstration
             const data = encodeText(text);
             drawQRPattern(ctx, data, size);
             
@@ -290,6 +380,7 @@
         }
         
         let currentQRCodeCanvas = null;
+        let deferredPrompt = null;
         
         function makeQR() {
             const text = document.getElementById('text').value.trim();
@@ -382,6 +473,46 @@
             }
         }
         
+        // PWA Installation Handling
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent the mini-infobar from appearing on mobile
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            // Update UI to notify the user they can install the PWA
+            const installButton = document.getElementById('installButton');
+            installButton.style.display = 'block';
+            
+            // Show install prompt after a delay
+            setTimeout(() => {
+                document.getElementById('installPrompt').style.display = 'block';
+            }, 3000);
+        });
+        
+        function installApp() {
+            if (deferredPrompt) {
+                // Show the install prompt
+                deferredPrompt.prompt();
+                // Wait for the user to respond to the prompt
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                        showMessage('App installed successfully!', 'success');
+                    } else {
+                        console.log('User dismissed the install prompt');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+            document.getElementById('installPrompt').style.display = 'none';
+        }
+        
+        function dismissPrompt() {
+            document.getElementById('installPrompt').style.display = 'none';
+        }
+        
+        document.getElementById('installButton').addEventListener('click', installApp);
+        
         // Generate QR code when Enter key is pressed
         document.getElementById('text').addEventListener('keypress', function(event) {
             if (event.key === 'Enter') {
@@ -406,6 +537,16 @@
                 document.getElementById('message').textContent = '';
                 document.getElementById('message').className = '';
             }, 3000);
+            
+            // Check if app is already installed
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                document.getElementById('installButton').style.display = 'none';
+                showMessage('✓ Running as installed app', 'success');
+                setTimeout(() => {
+                    document.getElementById('message').textContent = '';
+                    document.getElementById('message').className = '';
+                }, 3000);
+            }
         });
     </script>
 </body>
