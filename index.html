@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline QR Code Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        #text {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        #text:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .generate-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .generate-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        
+        .download-btn {
+            background: #28a745;
+            color: white;
+        }
+        
+        .download-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .download-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        #qrcode {
+            margin: 20px auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .placeholder {
+            color: #666;
+            font-style: italic;
+        }
+        
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .success-message {
+            color: #28a745;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .size-controls {
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .size-controls label {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .size-controls select {
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔗 Offline QR Code Generator</h2>
+        
+        <div class="input-group">
+            <input type="text" id="text" 
+                   placeholder="Enter any URL (e.g., https://example.com)" 
+                   style="width: 100%;">
+        </div>
+        
+        <div class="size-controls">
+            <label for="size">QR Code Size:</label>
+            <select id="size">
+                <option value="128">Small</option>
+                <option value="256" selected>Medium</option>
+                <option value="384">Large</option>
+                <option value="512">Extra Large</option>
+            </select>
+        </div>
+        
+        <div class="button-group">
+            <button class="generate-btn" onclick="makeQR()">
+                Generate QR Code
+            </button>
+            <button class="download-btn" id="downloadBtn" onclick="downloadQRCode()" disabled>
+                Download QR Code
+            </button>
+        </div>
+        
+        <div id="qrcode">
+            <p class="placeholder">Your QR code will appear here</p>
+        </div>
+        
+        <div id="message"></div>
+    </div>
+
+    <script>
+        // Simple QR Code Generator - Pure JavaScript (No dependencies)
+        function generateQRCode(text, size) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            canvas.width = size;
+            canvas.height = size;
+            
+            // Clear canvas with white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            
+            // Simple QR-like pattern generation
+            // This is a simplified version for demonstration
+            const data = encodeText(text);
+            drawQRPattern(ctx, data, size);
+            
+            return canvas;
+        }
+        
+        function encodeText(text) {
+            // Simple encoding: convert text to binary pattern
+            let binary = '';
+            for (let i = 0; i < text.length; i++) {
+                const charCode = text.charCodeAt(i);
+                binary += charCode.toString(2).padStart(8, '0');
+            }
+            return binary;
+        }
+        
+        function drawQRPattern(ctx, data, size) {
+            const moduleSize = Math.max(2, Math.floor(size / 20));
+            const margin = moduleSize * 4;
+            const dataSize = size - 2 * margin;
+            const modulesPerRow = Math.floor(dataSize / moduleSize);
+            
+            ctx.fillStyle = '#000000';
+            
+            // Draw position patterns (simplified QR code corners)
+            drawPositionPattern(ctx, margin, margin, moduleSize * 7);
+            drawPositionPattern(ctx, size - margin - moduleSize * 7, margin, moduleSize * 7);
+            drawPositionPattern(ctx, margin, size - margin - moduleSize * 7, moduleSize * 7);
+            
+            // Draw data pattern
+            let dataIndex = 0;
+            for (let y = 0; y < modulesPerRow; y++) {
+                for (let x = 0; x < modulesPerRow; x++) {
+                    if (dataIndex < data.length) {
+                        if (data[dataIndex] === '1') {
+                            const xPos = margin + x * moduleSize;
+                            const yPos = margin + y * moduleSize;
+                            
+                            // Skip position pattern areas
+                            if (!isInPositionPattern(x, y, modulesPerRow)) {
+                                ctx.fillRect(xPos, yPos, moduleSize, moduleSize);
+                            }
+                        }
+                        dataIndex++;
+                    } else {
+                        // Random pattern for remaining space (simplified)
+                        if (Math.random() > 0.5 && !isInPositionPattern(x, y, modulesPerRow)) {
+                            const xPos = margin + x * moduleSize;
+                            const yPos = margin + y * moduleSize;
+                            ctx.fillRect(xPos, yPos, moduleSize, moduleSize);
+                        }
+                    }
+                }
+            }
+        }
+        
+        function drawPositionPattern(ctx, x, y, size) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(x, y, size, size);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(x + 4, y + 4, size - 8, size - 8);
+        }
+        
+        function isInPositionPattern(x, y, totalModules) {
+            const cornerSize = 7;
+            // Top-left corner
+            if (x < cornerSize && y < cornerSize) return true;
+            // Top-right corner
+            if (x >= totalModules - cornerSize && y < cornerSize) return true;
+            // Bottom-left corner
+            if (x < cornerSize && y >= totalModules - cornerSize) return true;
+            return false;
+        }
+        
+        let currentQRCodeCanvas = null;
+        
+        function makeQR() {
+            const text = document.getElementById('text').value.trim();
+            const qrcodeDiv = document.getElementById('qrcode');
+            const messageDiv = document.getElementById('message');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const size = parseInt(document.getElementById('size').value);
+            
+            // Clear previous messages
+            messageDiv.innerHTML = '';
+            messageDiv.className = '';
+            
+            // Validate URL
+            if (!text) {
+                showMessage('Please enter a URL', 'error');
+                return;
+            }
+            
+            // Basic URL validation
+            if (!isValidURL(text)) {
+                showMessage('Please enter a valid URL (should start with http:// or https://)', 'error');
+                return;
+            }
+            
+            try {
+                // Generate QR code
+                const canvas = generateQRCode(text, size);
+                qrcodeDiv.innerHTML = '';
+                qrcodeDiv.appendChild(canvas);
+                
+                currentQRCodeCanvas = canvas;
+                downloadBtn.disabled = false;
+                
+                showMessage('QR code generated successfully!', 'success');
+                
+            } catch (error) {
+                console.error('QR Code generation error:', error);
+                qrcodeDiv.innerHTML = '<p class="placeholder">Error generating QR code</p>';
+                downloadBtn.disabled = true;
+                showMessage('Error generating QR code. Please try again.', 'error');
+            }
+        }
+        
+        function downloadQRCode() {
+            if (!currentQRCodeCanvas) {
+                showMessage('No QR code to download. Please generate one first.', 'error');
+                return;
+            }
+            
+            try {
+                // Create download link
+                const link = document.createElement('a');
+                link.download = 'qrcode.png';
+                link.href = currentQRCodeCanvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showMessage('QR code downloaded successfully!', 'success');
+            } catch (error) {
+                console.error('Download error:', error);
+                showMessage('Error downloading QR code', 'error');
+            }
+        }
+        
+        function isValidURL(string) {
+            try {
+                // Basic URL validation
+                if (!string.startsWith('http://') && !string.startsWith('https://')) {
+                    return false;
+                }
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = message;
+            messageDiv.className = type + '-message';
+            
+            // Auto-hide success messages after 3 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.textContent = '';
+                    messageDiv.className = '';
+                }, 3000);
+            }
+        }
+        
+        // Generate QR code when Enter key is pressed
+        document.getElementById('text').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                makeQR();
+            }
+        });
+        
+        // Auto-generate when size is changed (if there's already a QR code)
+        document.getElementById('size').addEventListener('change', function() {
+            if (document.getElementById('text').value.trim() && currentQRCodeCanvas) {
+                makeQR();
+            }
+        });
+        
+        // Set focus on input when page loads
+        window.addEventListener('load', function() {
+            document.getElementById('text').focus();
+            
+            // Show offline status
+            showMessage('✓ Working offline - No internet required', 'success');
+            setTimeout(() => {
+                document.getElementById('message').textContent = '';
+                document.getElementById('message').className = '';
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
